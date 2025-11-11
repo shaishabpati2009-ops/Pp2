@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Will You Be Mine? 💖</title>
+  <style>
+    :root{
+      --pink:#ff4081;
+      --bg:#ffe6f0;
+      --light-pink:#ff80ab;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      padding:0;
+      background:var(--bg);
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      color:var(--pink);
+      overflow:hidden;
+      position:relative;
+    }
+
+    .center-wrap{
+      height:100%;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      text-align:center;
+      z-index:5;
+      position:relative;
+      pointer-events:none; /* allow buttons to receive events even though this layer exists */
+    }
+
+    h1{
+      font-size:2.4rem;
+      margin:0 0 30px 0;
+      pointer-events:auto;
+      z-index:6;
+    }
+
+    /* Buttons area */
+    .buttons {
+      position:relative;
+      width:100%;
+      max-width:900px;
+      height:160px; /* space for moving */
+      pointer-events:auto;
+    }
+
+    button{
+      background-color:white;
+      border:2px solid var(--pink);
+      color:var(--pink);
+      padding:14px 36px;
+      font-size:1.2rem;
+      border-radius:28px;
+      cursor:pointer;
+      transition:transform .15s ease, background-color .15s ease, color .15s ease;
+      user-select:none;
+    }
+    button:active{ transform:scale(.98); }
+
+    /* Yes button fixed at bottom center */
+    #yesButton{
+      position:fixed;
+      bottom:40px;
+      left:50%;
+      transform:translateX(-50%);
+      z-index:20;
+      pointer-events:auto;
+      box-shadow: 0 6px 18px rgba(255,64,129,0.15);
+    }
+
+    /* No button is absolutely positioned inside body */
+    #noButton{
+      position:absolute;
+      left: calc(50% + 140px);
+      top: calc(50% - 10px);
+      z-index:15;
+      pointer-events:auto;
+    }
+
+    /* Floating hearts */
+    .heart{
+      position:fixed;
+      font-size:22px;
+      opacity:.85;
+      pointer-events:none; /* very important: hearts won't block mouse events */
+      z-index:2;
+      animation: floatHearts linear infinite;
+      color:var(--light-pink);
+    }
+
+    @keyframes floatHearts{
+      0%{ transform: translateY(0) scale(1); opacity:1; }
+      100%{ transform: translateY(-110vh) scale(1.4); opacity:0; }
+    }
+
+    /* small responsive tweaks */
+    @media (max-width:480px){
+      h1{ font-size:1.6rem; }
+      #noButton{ left:calc(50% + 100px); top:calc(50% - 10px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="center-wrap">
+    <h1>Will you be mine forever? 💞</h1>
+    <div class="buttons" aria-hidden="true"></div>
+  </div>
+
+  <!-- Buttons -->
+  <button id="noButton" aria-label="No button">No 😅</button>
+  <button id="yesButton" onclick="yesClicked()" aria-label="Yes button">Yes 💗</button>
+
+  <!-- Background Music (may be blocked by browser autoplay policies) -->
+  <audio id="bgMusic" autoplay loop>
+    <source src="https://cdn.pixabay.com/download/audio/2022/02/23/audio_9b6116c5cc.mp3?filename=romantic-background-music-11349.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    // messages that show on the No button each time it moves
+    const noTexts = [
+      "Are you sure? 🥺",
+      "Please think again 😳",
+      "You can’t say no 😤",
+      "Pretty please? 🥰",
+      "Don’t do this 😭",
+      "Last chance! 😘",
+      "I’ll cry 😢",
+      "You know you want to say yes 😍",
+      "Not today 😝",
+      "Try again! 😉"
+    ];
+
+    const noButton = document.getElementById('noButton');
+    const yesButton = document.getElementById('yesButton');
+
+    // Place the No button at a safe initial position (not off-screen)
+    function placeInitialNo() {
+      const rect = noButton.getBoundingClientRect();
+      const x = Math.min(window.innerWidth - rect.width - 20, Math.max(20, (window.innerWidth/2) + 120));
+      const y = Math.min(window.innerHeight - rect.height - 120, Math.max(60, (window.innerHeight/2) - 20));
+      noButton.style.left = x + 'px';
+      noButton.style.top = y + 'px';
+    }
+    placeInitialNo();
+
+    // get button size safely
+    function getButtonSize(el){
+      const r = el.getBoundingClientRect();
+      return {w: r.width, h: r.height};
+    }
+
+    // move the No button to a new random location inside the viewport,
+    // avoiding edges and staying reasonably away from the Yes button
+    function moveNo() {
+      const nb = noButton;
+      const btnSize = getButtonSize(nb);
+      const yesRect = yesButton.getBoundingClientRect();
+
+      const margin = 18;
+      // compute available area
+      const maxX = Math.max(0, window.innerWidth - btnSize.w - margin);
+      const maxY = Math.max(0, window.innerHeight - btnSize.h - margin - 20);
+
+      let attempt = 0;
+      let x, y;
+      do {
+        x = Math.floor(Math.random() * maxX) + margin;
+        y = Math.floor(Math.random() * maxY) + margin;
+        attempt++;
+        // avoid placing too close to the Yes button (within 140px box)
+        const tooCloseHoriz = (x + btnSize.w) > (yesRect.left - 120) && x < (yesRect.right + 120);
+        const tooCloseVert = (y + btnSize.h) > (yesRect.top - 120) && y < (yesRect.bottom + 120);
+        if (!(tooCloseHoriz && tooCloseVert)) break;
+      } while(attempt < 20);
+
+      nb.style.left = x + 'px';
+      nb.style.top = y + 'px';
+
+      // change text
+      nb.textContent = noTexts[Math.floor(Math.random() * noTexts.length)];
+    }
+
+    // move when the user tries to hover or click
+    noButton.addEventListener('mouseenter', (e) => {
+      // small delay so it feels playful (but still snappy)
+      setTimeout(moveNo, 60);
+    });
+    noButton.addEventListener('click', (e) => {
+      moveNo();
+    });
+
+    // also move if the mouse moves and gets very close to the button (proactive)
+    document.addEventListener('mousemove', (e) => {
+      const rect = noButton.getBoundingClientRect();
+      const mx = e.clientX, my = e.clientY;
+      const buffer = 90; // how close before it runs
+      if (mx > rect.left - buffer && mx < rect.right + buffer && my > rect.top - buffer && my < rect.bottom + buffer) {
+        // move away
+        moveNo();
+      }
+    });
+
+    // keep No button inside when window resizes
+    window.addEventListener('resize', () => {
+      const rect = noButton.getBoundingClientRect();
+      const maxLeft = Math.max(10, window.innerWidth - rect.width - 10);
+      const maxTop = Math.max(10, window.innerHeight - rect.height - 10);
+      if (rect.left > maxLeft) noButton.style.left = maxLeft + 'px';
+      if (rect.top > maxTop) noButton.style.top = maxTop + 'px';
+    });
+
+    // When Yes clicked, show celebration and create a burst of hearts
+    function yesClicked(){
+      document.body.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;text-align:center;background:linear-gradient(180deg,#fff0f6,#ffe6f0);">
+          <h1 style="font-size:3rem;margin:0 0 10px 0;color:var(--pink)">Yay!!! 💖 I knew you’d say Yes ! 🥰</h1>
+          <p style="font-size:1.25rem;margin:8px 0 18px 0;color:#b00059">You just made me the happiest person alive 💐</p>
+   <p style="font-size:1.25rem;margin:8px 0 18px 0;color:#b00059">I Love you a lot my Love 😋</p>       
+        </div>
+      `;
+      // create many hearts for celebration
+      for(let i=0;i<40;i++) createHeartBurst();
+    }
+
+    // small helper to create hearts continuously (used on the initial screen)
+    function createHeart() {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = ['💖','💗','💕'][Math.floor(Math.random()*3)];
+      heart.style.left = (Math.random() * 100) + 'vw';
+      heart.style.bottom = '-40px';
+      heart.style.fontSize = (14 + Math.random()*34) + 'px';
+      heart.style.animationDuration = (5 + Math.random()*5) + 's';
+      document.body.appendChild(heart);
+      setTimeout(()=> heart.remove(), 9000);
+    }
+
+    // create a quick burst
+    function createHeartBurst(){
+      for(let i=0;i<10;i++){
+        setTimeout(createHeart, i*80);
+      }
+    }
+
+    // start gentle floating hearts
+    setInterval(createHeart, 650);
+
+    // initial nudge so the No button is placed correctly
+    window.addEventListener('load', () => {
+      placeInitialNo();
+    });
+
+    // try to auto-play music (some browsers block autoplay until user interacts)
+    (function tryPlayMusic(){
+      const audio = document.getElementById('bgMusic');
+      if(!audio) return;
+      const p = audio.play();
+      if (p !== undefined) {
+        p.catch(()=>{/* autoplay blocked - it's fine; music will start after user interacts */});
+      }
+    })();
+  </script>
+</body>
+</html>
